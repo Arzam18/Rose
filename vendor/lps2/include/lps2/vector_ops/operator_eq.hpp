@@ -9,6 +9,12 @@
 namespace lps2 {
   template<class T, usize N>
   constexpr bool operator==(const vector<T, N>& first, const vector<T, N>& second) {
+#if LPS2_ARCH_AARCH64
+    // AArch64 stores wide vectors as nested NEON vectors. Comparing their
+    // recursively constructed Half wrappers fails for some element types;
+    // comparing the logical lanes is portable and is optimized by Clang.
+    return first.to_array() == second.to_array();
+#else
     if constexpr (detail::vector_arch_type<T, N>::is_doubled) {
       using Half = vector<T, N / 2>;
       return Half { first.raw[0] } == Half { second.raw[0] } && Half { first.raw[1] } == Half { second.raw[1] };
@@ -40,5 +46,6 @@ namespace lps2 {
     else {
       return std::memcmp(&first, &second, sizeof(first)) == 0;
     }
+#endif
   }
 }  // namespace lps2
